@@ -1,19 +1,19 @@
-# Collaborative Whiteboard
+# Whiteboardsharing
 
-A real-time collaborative whiteboard application with chat functionality.
+A real-time collaborative whiteboard application with drawing tools, chat functionality, and multi-user support.
 
 ## Features
 
 - Create and join password-protected lobbies
-- Real-time drawing collaboration
-- Multiple drawing tools: pen, eraser, shapes
-- Real-time chat with other users
+- Real-time drawing collaboration with various tools
+- Live chat with other participants
 - See other users' cursors in real-time
+- Supports multiple shapes: lines, rectangles, circles
 
 ## Technologies
 
-- Node.js & Express
-- Socket.io for real-time communication
+- Node.js and Express
+- Socket.IO for real-time communication
 - HTML5 Canvas for drawing
 
 ## Development
