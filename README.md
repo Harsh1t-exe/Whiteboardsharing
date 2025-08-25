@@ -2,6 +2,11 @@
 
 A real-time collaborative whiteboard application with drawing tools, chat functionality, and multi-user support.
 
+
+## Live Preview
+
+https://whiteboardsharing.onrender.com/
+
 ## Features
 
 - Create and join password-protected lobbies
@@ -22,3 +27,5 @@ A real-time collaborative whiteboard application with drawing tools, chat functi
 2. Install dependencies: `npm install`
 3. Run the server: `npm start`
 4. Open `http://localhost:3000` in your browser
+
+   
