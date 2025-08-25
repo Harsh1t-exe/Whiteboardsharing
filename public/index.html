@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collaborative Whiteboard</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Chat panel - minimal styles */
+        .chat-panel {
+            position: fixed;
+            right: 20px;
+            top: 80px;
+            width: 320px;
+            height: calc(100% - 120px);
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+            display: flex;
+            flex-direction: column;
+            transform: translateX(110%);
+            transition: transform 0.18s ease;
+            z-index: 1000;
+            overflow: hidden;
+        }
+        .chat-panel.open { transform: translateX(0); }
+        .chat-header {
+            padding: 8px 10px;
+            background: #f5f5f5;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+            background: #fff;
+        }
+        .chat-message { margin-bottom: 8px; font-size: 14px; }
+        .chat-message.me { text-align: right; }
+        .chat-input {
+            display: flex;
+            gap: 6px;
+            padding: 8px;
+            border-top: 1px solid #eaeaea;
+            background: #fafafa;
+        }
+        .chat-input input[type="text"] {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        /* ===== Global button styling: make all buttons blue and consistent ===== */
+        /* Applies to all <button> elements */
+        button {
+            background: #1976d2 !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 6px !important;
+            padding: 8px 12px !important;
+            cursor: pointer !important;
+            font: inherit !important;
+            box-shadow: 0 2px 6px rgba(25,118,210,0.18);
+            transition: background-color 120ms ease, transform 50ms ease, box-shadow 120ms ease, opacity 120ms ease;
+        }
+
+        /* Keep tool class but ensure same look */
+        .tool {
+            background: #1976d2 !important;
+            color: #fff !important;
+            padding: 6px 10px !important;
+            border-radius: 6px !important;
+            box-shadow: 0 2px 6px rgba(25,118,210,0.16);
+        }
+
+        /* Active tool slightly darker */
+        .tool.active {
+            background: #115293 !important;
+            box-shadow: 0 3px 8px rgba(17,82,147,0.22);
+        }
+
+        /* Hover and focus for all buttons */
+        button:hover,
+        .tool:hover,
+        button:focus,
+        .tool:focus {
+            background: #115293 !important;
+            outline: none !important;
+            opacity: 0.98;
+            transform: translateY(-1px);
+        }
+
+        /* Active/pressed */
+        button:active,
+        .tool:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+        }
+
+        /* Chat-close button styling (same as global) */
+        .chat-header button {
+            padding: 6px 8px !important;
+            border-radius: 6px !important;
+            background: #1976d2 !important;
+            color: #fff !important;
+            box-shadow: 0 2px 6px rgba(25,118,210,0.16);
+        }
+
+        /* Ensure input[type="button"] if any behave similarly */
+        input[type="button"],
+        input[type="submit"] {
+            background: #1976d2 !important;
+            color: #fff !important;
+            border: none !important;
+            border-radius: 6px !important;
+            padding: 8px 12px !important;
+            cursor: pointer !important;
+        }
+
+        /* minor spacing for toolbar chat-toggle */
+        .tool.chat-toggle { margin-left: 8px !important; }
+
+        /* small exception: color & range inputs keep native look but remove outline on focus */
+        input[type="color"]:focus,
+        input[type="range"]:focus {
+            outline: none;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Lobby Screen -->
+    <div id="lobby-screen" class="screen active">
+        <div class="container">
+            <h1>Collaborative Whiteboard</h1>
+            <div class="lobby-section">
+                <h2>Create Lobby</h2>
+                <input type="text" id="create-name" placeholder="Lobby Name">
+                <input type="password" id="create-password" placeholder="Password">
+                <button onclick="createLobby()">Create</button>
+            </div>
+            <div class="lobby-section">
+                <h2>Join Lobby</h2>
+                <input type="text" id="join-name" placeholder="Lobby Name">
+                <input type="password" id="join-password" placeholder="Password">
+                <input type="text" id="username" placeholder="Your Name">
+                <button onclick="joinLobby()">Join</button>
+            </div>
+            <div id="message" class="message"></div>
+        </div>
+    </div>
+
+    <!-- Whiteboard Screen -->
+    <div id="whiteboard-screen" class="screen">
+        <div class="toolbar">
+            <div class="lobby-info">
+                <h2 id="lobby-name-display">Lobby: </h2>
+            </div>
+            <div class="tool-group">
+                <button id="pen-tool" class="tool active" onclick="selectTool('pen')">Pen</button>
+                <button id="eraser-tool" class="tool" onclick="selectTool('eraser')">Eraser</button>
+                <button id="line-tool" class="tool" onclick="selectTool('line')">Line</button>
+                <button id="rect-tool" class="tool" onclick="selectTool('rectangle')">Rectangle</button>
+                <button id="circle-tool" class="tool" onclick="selectTool('circle')">Circle</button>
+            </div>
+            <div class="tool-group">
+                <input type="color" id="color-picker" value="#000000">
+                <input type="range" id="brush-size" min="1" max="20" value="2">
+            </div>
+            <div class="tool-group">
+                <button onclick="clearCanvas()">Clear</button>
+                <!-- Chat toggle button -->
+                <button id="chat-toggle" class="tool chat-toggle" onclick="toggleChat()">Chat</button>
+            </div>
+
+    
+
+            <div class="users-panel">
+                <h3>Online Users (<span id="user-count">0</span>)</h3>
+                <ul id="user-list"></ul>
+            </div>
+        </div>
+        <canvas id="whiteboard"></canvas>
+        <div id="cursors"></div>
+
+        <!-- Chat panel (right side) -->
+        <div id="chat-panel" class="chat-panel" aria-hidden="true">
+            <div class="chat-header">
+                <span>Chat</span>
+                <button onclick="toggleChat()" aria-label="Close chat">✕</button>
+            </div>
+            <div id="chat-messages" class="chat-messages"><!-- messages injected here --></div>
+            <div class="chat-input">
+                <input id="chat-text" type="text" placeholder="Type a message...">
+                <button id="chat-send">Send</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
